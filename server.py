@@ -12,7 +12,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from langserve import add_routes
 from pydantic import BaseModel, Field
 
-from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableLambda
 
 from graph import aml_graph
@@ -28,17 +27,21 @@ class AMLInput(BaseModel):
 
 
 # -----------------------------
-# Convert API input -> LangGraph messages
+# Convert API input -> Graph State
 # -----------------------------
 def format_input(data: AMLInput):
+
     return {
-        "messages": [
-            HumanMessage(content=data.user_input)
-        ]
+        "entity": data.user_input,
+        "plan": "",
+        "articles": [],
+        "analysis": "",
+        "risk_score": 0.0,
+        "result": "",
     }
 
 
-# Chain: Input formatter -> LangGraph
+# Build runnable chain
 chain = RunnableLambda(format_input) | aml_graph
 
 
@@ -91,6 +94,7 @@ add_routes(
 # Local run
 # -----------------------------
 if __name__ == "__main__":
+
     import uvicorn
 
     port = int(os.getenv("PORT", 8000))
