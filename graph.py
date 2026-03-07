@@ -1,5 +1,5 @@
 from langgraph.graph import StateGraph, END
-from typing import TypedDict, List
+from typing import TypedDict, List, Dict, Any
 
 # import agents
 from agents.supervisor import SupervisorAgent
@@ -17,8 +17,8 @@ from agents.evaluator import EvaluatorAgent
 # -----------------------------
 class AMLState(TypedDict):
     entity: str
-    plan: str
-    articles: List
+    plan: List[str]
+    articles: List[Dict[str, Any]]
     analysis: str
     risk_score: float
     result: str
@@ -41,46 +41,36 @@ evaluator = EvaluatorAgent()
 # NODE FUNCTIONS
 # -----------------------------
 def supervisor_node(state: AMLState):
-    return supervisor(state)
+    return supervisor.run(state)
 
 
 def guardrail_node(state: AMLState):
-    return guardrail(state)
+    return guardrail.run(state)
 
 
 def planner_node(state: AMLState):
-    return planner(state)
+    return planner.run(state)
 
 
 def web_search_node(state: AMLState):
-
     result = web_search.search(state["entity"])
-
     state["articles"] = result.get("articles", [])
-
     return state
 
 
 def news_analyzer_node(state: AMLState):
-
     result = news_analyzer.analyze(state["articles"])
-
     state["analysis"] = result.get("analysis", "")
-
     return state
 
 
 def risk_scorer_node(state: AMLState):
-
     result = risk_scorer.score(state["analysis"])
-
     state["risk_score"] = result.get("risk_score", 0.0)
-
     return state
 
 
 def aggregator_node(state: AMLState):
-
     result = aggregator.aggregate(
         state["entity"],
         state["articles"],
@@ -89,12 +79,11 @@ def aggregator_node(state: AMLState):
     )
 
     state["result"] = result.get("result", "")
-
     return state
 
 
 def evaluator_node(state: AMLState):
-    return evaluator(state)
+    return evaluator.run(state)
 
 
 # -----------------------------
