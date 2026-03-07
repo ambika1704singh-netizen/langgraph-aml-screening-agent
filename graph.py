@@ -1,10 +1,7 @@
-"""
-LangGraph pipeline for AML screening
-"""
-
-from typing import TypedDict, List, Dict, Any
 from langgraph.graph import StateGraph, END
+from typing import TypedDict, List
 
+# import agents
 from agents.supervisor import SupervisorAgent
 from agents.guardrail import GuardrailAgent
 from agents.planner import PlannerAgent
@@ -16,20 +13,19 @@ from agents.evaluator import EvaluatorAgent
 
 
 # -----------------------------
-# Shared State
+# STATE
 # -----------------------------
 class AMLState(TypedDict):
-
     entity: str
-    plan: List[str]
-    articles: List[Dict]
-    analysis: List[str]
+    plan: str
+    articles: List
+    analysis: str
     risk_score: float
-    result: Dict[str, Any]
+    result: str
 
 
 # -----------------------------
-# Initialize agents
+# AGENT INSTANCES
 # -----------------------------
 supervisor = SupervisorAgent()
 guardrail = GuardrailAgent()
@@ -42,38 +38,18 @@ evaluator = EvaluatorAgent()
 
 
 # -----------------------------
-# Graph Nodes
+# NODE FUNCTIONS
 # -----------------------------
 def supervisor_node(state: AMLState):
-
-    result = supervisor.process(state["entity"])
-
-    state["entity"] = result.get("entity", state["entity"])
-
-    return state
+    return supervisor(state)
 
 
 def guardrail_node(state: AMLState):
-
-    result = guardrail.check(state["entity"])
-
-    if not result.get("allowed", True):
-        state["result"] = {
-            "blocked": True,
-            "reason": result.get("reason", "Request blocked")
-        }
-        return state
-
-    return state
+    return guardrail(state)
 
 
 def planner_node(state: AMLState):
-
-    result = planner.create_plan(state["entity"])
-
-    state["plan"] = result.get("plan", [])
-
-    return state
+    return planner(state)
 
 
 def web_search_node(state: AMLState):
@@ -85,47 +61,44 @@ def web_search_node(state: AMLState):
     return state
 
 
-def analyzer_node(state: AMLState):
+def news_analyzer_node(state: AMLState):
 
     result = news_analyzer.analyze(state["articles"])
 
-    state["analysis"] = result.get("risk_events", [])
+    state["analysis"] = result.get("analysis", "")
 
     return state
 
 
-def risk_node(state: AMLState):
+def risk_scorer_node(state: AMLState):
 
     result = risk_scorer.score(state["analysis"])
 
-    state["risk_score"] = result.get("risk_score", 0)
+    state["risk_score"] = result.get("risk_score", 0.0)
 
     return state
 
 
 def aggregator_node(state: AMLState):
 
-    state["result"] = {
-        "entity": state["entity"],
-        "articles": state["articles"],
-        "risk_events": state["analysis"],
-        "risk_score": state["risk_score"]
-    }
+    result = aggregator.aggregate(
+        state["entity"],
+        state["articles"],
+        state["analysis"],
+        state["risk_score"],
+    )
+
+    state["result"] = result.get("result", "")
 
     return state
 
 
 def evaluator_node(state: AMLState):
-
-    evaluation = evaluator.evaluate(state["result"])
-
-    state["result"]["evaluation"] = evaluation
-
-    return state
+    return evaluator(state)
 
 
 # -----------------------------
-# Build Graph
+# BUILD GRAPH
 # -----------------------------
 def build_graph():
 
@@ -135,8 +108,8 @@ def build_graph():
     workflow.add_node("guardrail", guardrail_node)
     workflow.add_node("planner", planner_node)
     workflow.add_node("web_search", web_search_node)
-    workflow.add_node("news_analyzer", analyzer_node)
-    workflow.add_node("risk_scorer", risk_node)
+    workflow.add_node("news_analyzer", news_analyzer_node)
+    workflow.add_node("risk_scorer", risk_scorer_node)
     workflow.add_node("aggregator", aggregator_node)
     workflow.add_node("evaluator", evaluator_node)
 
