@@ -41,15 +41,16 @@ evaluator = EvaluatorAgent()
 # NODE FUNCTIONS
 # -----------------------------
 def supervisor_node(state: AMLState):
-    return supervisor.run(state)
-
+    return supervisor(state)
 
 def guardrail_node(state: AMLState):
-    return guardrail.run(state)
-
+    return guardrail(state)
 
 def planner_node(state: AMLState):
-    return planner.run(state)
+    return planner(state)
+
+def evaluator_node(state: AMLState):
+    return evaluator(state)
 
 
 def web_search_node(state: AMLState):
