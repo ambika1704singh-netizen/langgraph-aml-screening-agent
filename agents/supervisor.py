@@ -1,5 +1,11 @@
+
+"""
+Supervisor Agent
+"""
+
 from typing import Dict, Any
 from .base import BaseAgent
+
 
 class SupervisorAgent(BaseAgent):
 
@@ -11,7 +17,7 @@ Your job:
 2. Identify intent (news screening)
 3. Check if request is valid
 
-Return JSON:
+Respond ONLY with valid JSON.
 
 {
  "entity": "",
@@ -30,8 +36,11 @@ Return JSON:
 
         response = chain.invoke({"input": user_input})
 
-        return {
-            "entity": user_input,
-            "intent": "aml_news_screening",
-            "allowed": True
-        }
+        result = self.safe_json_parse(response)
+
+        result.setdefault("entity", user_input)
+        result.setdefault("intent", "aml_news_screening")
+        result.setdefault("allowed", True)
+        result.setdefault("reason_if_blocked", None)
+
+        return result

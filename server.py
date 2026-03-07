@@ -1,3 +1,4 @@
+
 """
 LangServe server for AML Negative News Screening Agent
 """
@@ -21,6 +22,7 @@ from graph import aml_graph
 # Input Schema
 # -----------------------------
 class AMLInput(BaseModel):
+
     user_input: str = Field(
         description="Entity name or company to screen for AML negative news"
     )
@@ -33,15 +35,15 @@ def format_input(data: AMLInput):
 
     return {
         "entity": data.user_input,
-        "plan": "",
+        "plan": [],
         "articles": [],
-        "analysis": "",
+        "analysis": [],
         "risk_score": 0.0,
-        "result": "",
+        "result": {},
     }
 
 
-# Build runnable chain
+# Runnable pipeline
 chain = RunnableLambda(format_input) | aml_graph
 
 
@@ -51,7 +53,7 @@ chain = RunnableLambda(format_input) | aml_graph
 app = FastAPI(
     title="AML Negative News Screening Agent",
     version="1.0",
-    description="Multi-agent system for AML negative news screening using LangGraph",
+    description="Multi-agent AML negative news screening using LangGraph",
 )
 
 
@@ -68,7 +70,7 @@ app.add_middleware(
 
 
 # -----------------------------
-# Root endpoint
+# Root Endpoint
 # -----------------------------
 @app.get("/")
 def root():
@@ -91,7 +93,7 @@ add_routes(
 
 
 # -----------------------------
-# Local run
+# Run Locally
 # -----------------------------
 if __name__ == "__main__":
 
@@ -105,3 +107,4 @@ if __name__ == "__main__":
         port=port,
         reload=True,
     )
+
