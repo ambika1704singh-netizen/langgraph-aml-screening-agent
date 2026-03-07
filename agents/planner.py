@@ -1,3 +1,4 @@
+
 """Planner Agent."""
 
 from typing import Dict, Any
@@ -28,7 +29,12 @@ Return JSON:
 }
 """
 
-    def create_plan(self, entity: str):
+    def __call__(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        LangGraph node entrypoint
+        """
+
+        entity = state["entity"]
 
         chain = self.create_chain(
             self.SYSTEM_PROMPT,
@@ -39,10 +45,12 @@ Return JSON:
 
         result = self.safe_json_parse(response)
 
-        result.setdefault("plan", [
-            "web_search",
-            "news_analyzer",
-            "risk_scorer"
-        ])
+        plan = result.get(
+            "plan",
+            ["web_search", "news_analyzer", "risk_scorer"]
+        )
 
-        return result
+        state["plan"] = plan
+
+        return state
+

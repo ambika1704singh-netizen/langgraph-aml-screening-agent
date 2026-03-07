@@ -1,3 +1,4 @@
+
 """Guardrail Agent - Legal filter."""
 
 from typing import Dict, Any
@@ -22,7 +23,12 @@ Return JSON:
 }
 """
 
-    def check(self, entity: str) -> Dict[str, Any]:
+    def __call__(self, state: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        LangGraph node entrypoint
+        """
+
+        entity = state["entity"]
 
         chain = self.create_chain(
             self.SYSTEM_PROMPT,
@@ -33,7 +39,9 @@ Return JSON:
 
         result = self.safe_json_parse(response)
 
-        result.setdefault("allowed", True)
-        result.setdefault("reason", "")
+        allowed = result.get("allowed", True)
 
-        return result
+        if not allowed:
+            state["result"] = f"Screening blocked by guardrail: {result.get('reason', '')}"
+
+        return state
